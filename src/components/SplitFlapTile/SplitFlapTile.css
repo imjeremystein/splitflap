@@ -1,0 +1,115 @@
+/* ──────────────────────────────────────────────
+   Split-Flap Tile
+   4-element model — only transform animates (compositor layer).
+
+   Image half-display trick:
+     background-size: 100% 200%  → image fills the FULL tile height
+                                    even though the element is only 50%
+     background-position: center 0%   → shows TOP half of image
+     background-position: center 100% → shows BOTTOM half of image
+   ────────────────────────────────────────────── */
+
+.tile-root {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  /* Per-tile perspective so each flap rotates in its own frustum */
+  perspective: 300px;
+  perspective-origin: center center;
+  border-radius: 6px;
+  background: #111;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  /* Do NOT add overflow:hidden here — it clips 3D-rotated children */
+}
+
+/* ── Horizontal seam dividing the two halves ── */
+.tile-root::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 2px;
+  background: #000;
+  z-index: 20;
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+/* ── Shared half-panel base ── */
+.top-static,
+.bottom-static,
+.flap-top,
+.flap-bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 50%;
+  background-repeat: no-repeat;
+  /*
+    100% 200%: image rendered at (element_width × tile_height).
+    Combined with background-position below, each half-div shows
+    exactly its half of the full image with correct proportions.
+  */
+  background-size: 100% 200%;
+}
+
+/* ── Static halves (always present, revealed/covered by flaps) ── */
+.top-static,
+.bottom-static {
+  z-index: 1;
+}
+
+.top-static {
+  top: 0;
+  background-position: center 0%;   /* shows top half of image */
+}
+
+.bottom-static {
+  bottom: 0;
+  background-position: center 100%; /* shows bottom half of image */
+}
+
+/* ── Animated flap halves ── */
+.flap-top,
+.flap-bottom {
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  z-index: 5;
+}
+
+.flap-top {
+  top: 0;
+  background-position: center 0%;   /* shows top half of image */
+  /*
+    Hinge at bottom of element = center of tile.
+    Phase A: rotates 0° → 90° (falls toward viewer, gravity-like).
+  */
+  transform-origin: center bottom;
+}
+
+.flap-bottom {
+  bottom: 0;
+  background-position: center 100%; /* shows bottom half of image */
+  /*
+    Hinge at top of element = center of tile.
+    Phase B: rotates -90° → 0° (falls from behind into place).
+  */
+  transform-origin: center top;
+}
+
+/* ── Rarity glow on lock-in ── */
+.tile-root[data-rarity='uncommon'] { box-shadow: 0 0 16px 2px rgba(52, 211, 153, 0.55); }
+.tile-root[data-rarity='rare']     { box-shadow: 0 0 20px 4px rgba(96, 165, 250, 0.65); }
+.tile-root[data-rarity='epic']     { box-shadow: 0 0 24px 6px rgba(192, 132, 252, 0.75); }
+.tile-root[data-rarity='legendary']{ box-shadow: 0 0 32px 8px rgba(251, 191, 36, 0.9); }
+
+/* ── Reduced motion: instant swap with a cross-fade ── */
+@media (prefers-reduced-motion: reduce) {
+  .flap-top,
+  .flap-bottom {
+    will-change: auto;
+    transition: opacity 150ms ease !important;
+  }
+}
